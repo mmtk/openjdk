@@ -1,0 +1,12 @@
+# All top-level targets that depend on exploded image
+FINAL_IMAGE_TARGETS := images product-images product-bundles all
+
+# clean-jdk should only run AFTER jdk-image has been built
+clean-jdk: jdk-image
+
+# Clean up the exploded image after the product image has been built
+clean-up-exploded-image: clean-jdk
+
+$(FINAL_IMAGE_TARGETS): clean-up-exploded-image
+
+ALL_TARGETS += clean-up-exploded-image
