@@ -1408,7 +1408,11 @@ create-main-targets-include:
 
 ################################################################################
 # Hook to include the corresponding custom file, if present.
-$(eval $(call IncludeCustomExtension, Main-post.gmk))
+
+# TPH-CHANGED: Always include the Main-post.gmk, if present, to clean up the
+# exploded image
+-include $(TOPDIR)/make/Main-post.gmk
+# $(eval $(call IncludeCustomExtension, Main-post.gmk))
 
 .PHONY: $(ALL_TARGETS)
 
