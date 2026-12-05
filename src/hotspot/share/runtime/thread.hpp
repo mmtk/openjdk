@@ -547,9 +547,13 @@ protected:
   void    unregister_thread_stack_with_NMT();
 
   #ifdef INCLUDE_THIRD_PARTY_HEAP
-    third_party_heap::MutatorContext third_party_heap_mutator;
+    // The mutator is stored at the end of JavaThread for Java threads, and on the C heap for other
+    // threads. Embedding it here would push JavaThread's fields beyond the immediate offsets of
+    // aarch64 loads and stores from rthread once the mutator grows.
+    third_party_heap::MutatorContext* _third_party_heap_mutator_ptr = NULL;
+    bool _third_party_heap_mutator_on_c_heap = false;
+    third_party_heap::MutatorContext& third_party_heap_mutator() { return *_third_party_heap_mutator_ptr; }
     void* third_party_heap_collector = NULL;
-    static ByteSize third_party_heap_mutator_offset() { return byte_offset_of(Thread, third_party_heap_mutator); }
   #endif
 
   int     lgrp_id() const        { return _lgrp_id; }
