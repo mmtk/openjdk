@@ -1182,6 +1182,14 @@ public:
   static bool has_oop_handles_to_release() {
     return _oop_handle_list != nullptr;
   }
+
+#ifdef INCLUDE_THIRD_PARTY_HEAP
+ public:
+  static ByteSize third_party_heap_mutator_offset() { return byte_offset_of(JavaThread, _third_party_heap_mutator_storage); }
+ private:
+  // Last field, so that its size does not move the other fields. See Thread::third_party_heap_mutator().
+  third_party_heap::MutatorContext _third_party_heap_mutator_storage;
+#endif
 };
 
 inline JavaThread* JavaThread::current_or_null() {

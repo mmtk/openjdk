@@ -64,6 +64,11 @@ THREAD_LOCAL Thread* Thread::_thr_current = nullptr;
 DEBUG_ONLY(Thread* Thread::_starting_thread = nullptr;)
 
 Thread::Thread() {
+#ifdef INCLUDE_THIRD_PARTY_HEAP
+  _third_party_heap_mutator_ptr = NEW_C_HEAP_OBJ(third_party_heap::MutatorContext, mtGC);
+  memset((void*) _third_party_heap_mutator_ptr, 0, sizeof(third_party_heap::MutatorContext));
+  _third_party_heap_mutator_on_c_heap = true;
+#endif
 
   DEBUG_ONLY(_run_state = PRE_CALL_RUN;)
 
@@ -160,7 +165,7 @@ void Thread::initialize_thread_current() {
 #ifdef INCLUDE_THIRD_PARTY_HEAP
   if (UseThirdPartyHeap)
     if (third_party_heap::MutatorContext::is_ready_to_bind()) {
-      third_party_heap_mutator = third_party_heap::MutatorContext::bind(current());
+      third_party_heap_mutator() = third_party_heap::MutatorContext::bind(current());
     }
 #endif
   assert(Thread::current() == ThreadLocalStorage::thread(), "TLS mismatch!");
@@ -170,7 +175,7 @@ void Thread::post_heap_initialize() {
   #ifdef INCLUDE_THIRD_PARTY_HEAP
     if (UseThirdPartyHeap) {
       assert(third_party_heap::MutatorContext::is_ready_to_bind(), "Third party heap needs to be ready to bind mutator by now.");
-      third_party_heap_mutator = third_party_heap::MutatorContext::bind(current());
+      third_party_heap_mutator() = third_party_heap::MutatorContext::bind(current());
     }
   #endif
 }
@@ -255,6 +260,12 @@ void Thread::call_run() {
 }
 
 Thread::~Thread() {
+#ifdef INCLUDE_THIRD_PARTY_HEAP
+  if (_third_party_heap_mutator_on_c_heap) {
+    FREE_C_HEAP_OBJ(_third_party_heap_mutator_ptr);
+    _third_party_heap_mutator_ptr = NULL;
+  }
+#endif
 
   // Attached threads will remain in PRE_CALL_RUN, as will threads that don't actually
   // get started due to errors etc. Any active thread should at least reach post_run

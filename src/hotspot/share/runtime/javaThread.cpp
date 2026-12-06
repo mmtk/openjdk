@@ -510,6 +510,15 @@ JavaThread::JavaThread() :
 
   pd_initialize();
   assert(deferred_card_mark().is_empty(), "Default MemRegion ctor");
+
+#ifdef INCLUDE_THIRD_PARTY_HEAP
+  if (_third_party_heap_mutator_on_c_heap) {
+    FREE_C_HEAP_OBJ(_third_party_heap_mutator_ptr);
+    _third_party_heap_mutator_on_c_heap = false;
+  }
+  memset((void*) &_third_party_heap_mutator_storage, 0, sizeof(_third_party_heap_mutator_storage));
+  _third_party_heap_mutator_ptr = &_third_party_heap_mutator_storage;
+#endif
 }
 
 JavaThread::JavaThread(bool is_attaching_via_jni) : JavaThread() {
